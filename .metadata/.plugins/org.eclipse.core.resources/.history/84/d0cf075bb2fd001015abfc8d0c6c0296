@@ -1,0 +1,16 @@
+package com.nwf.billing.service;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.nwf.billing.dto.BillingRunRequest;
+import com.nwf.billing.dto.BillingRunResponse;
+
+public interface BillingRunService {
+
+    BillingRunResponse startBillingRun(BillingRunRequest request);
+
+    BillingRunResponse getBillingRun(UUID billingRunId);
+
+    List<BillingRunResponse> getAllBillingRuns();
+}

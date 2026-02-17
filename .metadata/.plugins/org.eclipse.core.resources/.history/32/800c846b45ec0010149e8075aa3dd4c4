@@ -1,0 +1,18 @@
+package com.nwf.billing.dto;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class BillingRunRequest {
+
+    @NotNull
+    private LocalDate billingPeriodStart;
+
+    @NotNull
+    private LocalDate billingPeriodEnd;
+
+    @NotBlank
+    private String triggeredBy; // SYSTEM / ADMIN
+}

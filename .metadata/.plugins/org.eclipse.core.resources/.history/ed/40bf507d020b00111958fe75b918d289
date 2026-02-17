@@ -1,0 +1,252 @@
+package com.nwf.billing.service.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.nwf.billing.entity.Invoice;
+import com.nwf.billing.entity.TaxDetail;
+import com.nwf.billing.enums.InvoiceStatus;
+
+@DisplayName("TaxCalculationServiceImpl Tests")
+class TaxCalculationServiceImplTest {
+
+    private TaxCalculationServiceImpl taxCalculationService;
+    private Invoice invoice;
+
+    @BeforeEach
+    void setUp() {
+        taxCalculationService = new TaxCalculationServiceImpl();
+        
+        invoice = Invoice.builder()
+                .id(UUID.randomUUID())
+                .invoiceNumber("INV-202601-12345678")
+                .billingAccountId(UUID.randomUUID())
+                .billingCycleId(UUID.randomUUID())
+                .invoiceDate(LocalDate.now())
+                .dueDate(LocalDate.now().plusDays(15))
+                .subtotal(BigDecimal.valueOf(100))
+                .taxAmount(BigDecimal.ZERO)
+                .totalAmount(BigDecimal.valueOf(100))
+                .amountDue(BigDecimal.valueOf(100))
+                .status(InvoiceStatus.GENERATED)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Should calculate 8.25% tax for CA region")
+    void testCalculateTaxCA() {
+        BigDecimal amount = BigDecimal.valueOf(100);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertEquals(BigDecimal.valueOf(8.25), tax);
+    }
+
+    @Test
+    @DisplayName("Should calculate 6.25% tax for TX region")
+    void testCalculateTaxTX() {
+        BigDecimal amount = BigDecimal.valueOf(100);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "TX");
+        
+        assertEquals(BigDecimal.valueOf(6.25), tax);
+    }
+
+    @Test
+    @DisplayName("Should calculate 5% tax for default region")
+    void testCalculateTaxDefault() {
+        BigDecimal amount = BigDecimal.valueOf(100);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "NY");
+        
+        assertEquals(BigDecimal.valueOf(5.00), tax);
+    }
+
+    @Test
+    @DisplayName("Should return zero tax for zero amount")
+    void testCalculateTaxZeroAmount() {
+        BigDecimal amount = BigDecimal.ZERO;
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertEquals(BigDecimal.ZERO, tax);
+    }
+
+    @Test
+    @DisplayName("Should return zero tax for negative amount")
+    void testCalculateTaxNegativeAmount() {
+        BigDecimal amount = BigDecimal.valueOf(-50);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertEquals(BigDecimal.ZERO, tax);
+    }
+
+    @Test
+    @DisplayName("Should return zero tax for null amount")
+    void testCalculateTaxNullAmount() {
+        BigDecimal tax = taxCalculationService.calculateTax(null, "CA");
+        
+        assertEquals(BigDecimal.ZERO, tax);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "100, 8.25",
+        "200, 16.50",
+        "50, 4.13",
+        "123.45, 10.18",
+        "999.99, 82.50"
+    })
+    @DisplayName("Should calculate correct tax amounts for CA region")
+    void testCalculateTaxCAMultipleAmounts(BigDecimal amount, String expectedTax) {
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertEquals(new BigDecimal(expectedTax), tax);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "100, 6.25",
+        "200, 12.50",
+        "80, 5.00"
+    })
+    @DisplayName("Should calculate correct tax amounts for TX region")
+    void testCalculateTaxTXMultipleAmounts(BigDecimal amount, String expectedTax) {
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "TX");
+        
+        assertEquals(new BigDecimal(expectedTax), tax);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ca", "Ca", "cA", "CA"})
+    @DisplayName("Should handle CA region case-insensitively")
+    void testCaseInsensitiveCA(String region) {
+        BigDecimal amount = BigDecimal.valueOf(100);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, region);
+        
+        assertEquals(BigDecimal.valueOf(8.25), tax);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tx", "Tx", "tX", "TX"})
+    @DisplayName("Should handle TX region case-insensitively")
+    void testCaseInsensitiveTX(String region) {
+        BigDecimal amount = BigDecimal.valueOf(100);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, region);
+        
+        assertEquals(BigDecimal.valueOf(6.25), tax);
+    }
+
+    @Test
+    @DisplayName("Should build tax detail with correct values")
+    void testBuildTaxDetail() {
+        BigDecimal taxAmount = BigDecimal.valueOf(8.25);
+        
+        TaxDetail taxDetail = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        
+        assertNotNull(taxDetail);
+        assertEquals(invoice.getId(), taxDetail.getInvoiceId());
+        assertEquals("SALES_TAX", taxDetail.getTaxType());
+        assertEquals(taxAmount, taxDetail.getTaxAmount());
+        assertNotNull(taxDetail.getId());
+    }
+
+    @Test
+    @DisplayName("Should return null tax detail for zero tax amount")
+    void testBuildTaxDetailZeroAmount() {
+        BigDecimal taxAmount = BigDecimal.ZERO;
+        
+        TaxDetail taxDetail = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        
+        assertNull(taxDetail);
+    }
+
+    @Test
+    @DisplayName("Should return null tax detail for negative tax amount")
+    void testBuildTaxDetailNegativeAmount() {
+        BigDecimal taxAmount = BigDecimal.valueOf(-5);
+        
+        TaxDetail taxDetail = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        
+        assertNull(taxDetail);
+    }
+
+    @Test
+    @DisplayName("Should return null tax detail for null tax amount")
+    void testBuildTaxDetailNullAmount() {
+        TaxDetail taxDetail = taxCalculationService.buildTaxDetail(invoice, null);
+        
+        assertNull(taxDetail);
+    }
+
+    @Test
+    @DisplayName("Should generate unique ID for tax detail")
+    void testTaxDetailUniqueId() {
+        BigDecimal taxAmount = BigDecimal.valueOf(8.25);
+        
+        TaxDetail taxDetail1 = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        TaxDetail taxDetail2 = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        
+        assertNotNull(taxDetail1.getId());
+        assertNotNull(taxDetail2.getId());
+        assertNotEquals(taxDetail1.getId(), taxDetail2.getId());
+    }
+
+    @Test
+    @DisplayName("Should set tax type as SALES_TAX")
+    void testTaxTypeAlwaysSalesTax() {
+        BigDecimal taxAmount = BigDecimal.valueOf(10);
+        
+        TaxDetail taxDetail = taxCalculationService.buildTaxDetail(invoice, taxAmount);
+        
+        assertEquals("SALES_TAX", taxDetail.getTaxType());
+    }
+
+    @Test
+    @DisplayName("Should correctly round tax calculations to 2 decimal places")
+    void testTaxRounding() {
+        // 100 * 0.05 = 5.00 (exact)
+        BigDecimal tax1 = taxCalculationService.calculateTax(BigDecimal.valueOf(100), "DEFAULT");
+        assertEquals(2, tax1.scale());
+        
+        // Test with odd amounts
+        BigDecimal tax2 = taxCalculationService.calculateTax(BigDecimal.valueOf(33.33), "CA");
+        assertEquals(2, tax2.scale());
+    }
+
+    @Test
+    @DisplayName("Should handle very large amounts")
+    void testCalculateTaxLargeAmount() {
+        BigDecimal amount = BigDecimal.valueOf(999999.99);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertNotNull(tax);
+        assertTrue(tax.compareTo(BigDecimal.ZERO) > 0);
+        assertEquals(BigDecimal.valueOf(82499.99), tax);
+    }
+
+    @Test
+    @DisplayName("Should handle very small amounts")
+    void testCalculateTaxSmallAmount() {
+        BigDecimal amount = BigDecimal.valueOf(0.01);
+        
+        BigDecimal tax = taxCalculationService.calculateTax(amount, "CA");
+        
+        assertNotNull(tax);
+        assertTrue(tax.compareTo(BigDecimal.ZERO) >= 0);
+    }
+}

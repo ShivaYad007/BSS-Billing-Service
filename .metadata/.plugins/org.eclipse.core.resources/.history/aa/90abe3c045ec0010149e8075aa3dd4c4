@@ -1,0 +1,5 @@
+package com.nwf.billing.dto;
+
+public class TaxResponse {
+
+}

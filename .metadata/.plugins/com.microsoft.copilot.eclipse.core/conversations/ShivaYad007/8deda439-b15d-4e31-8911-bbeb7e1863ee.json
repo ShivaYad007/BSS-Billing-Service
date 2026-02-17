@@ -1,0 +1,214 @@
+{
+  "conversationId": "8deda439-b15d-4e31-8911-bbeb7e1863ee",
+  "title": "hey, please restart a test cases where you stopped...",
+  "requesterUsername": "ShivaYad007",
+  "responderUsername": "GitHub Copilot",
+  "turns": [
+    {
+      "message": {
+        "text": "hey, please restart a test cases where you stopped and dont write test cases for enums, entity classes"
+      },
+      "currentDocument": {
+        "uri": "/billing-service/src/test/java/com/nwf/billing/service/impl/BillingRunServiceImplTest.java"
+      },
+      "references": [],
+      "ignoredSkills": [],
+      "userLanguage": "en",
+      "source": "panel",
+      "model": "Claude Haiku 4.5",
+      "chatMode": "Agent",
+      "customChatModeId": "Agent",
+      "needToolCallConfirmation": true,
+      "turnId": "325b6e32-228d-4823-ba03-b071ff5d8812",
+      "role": "user",
+      "timestamp": "2026-02-16T06:26:23.451962300Z"
+    },
+    {
+      "reply": {
+        "annotations": [],
+        "references": [],
+        "hideText": false,
+        "notifications": [],
+        "followups": [],
+        "errorMessages": [
+          {
+            "error": {
+              "message": "You\u0027ve reached your monthly chat messages quota. Upgrade to Copilot Pro (30-day free trial) or wait for your allowance to renew. Request ID: f1c1cd7c-f7b2-4a01-aec4-b338475e6732",
+              "code": 402
+            }
+          }
+        ],
+        "editAgentRounds": [
+          {
+            "roundId": 1,
+            "reply": "I\u0027ll help you restart test cases from where they were stopped. Let me first explore the project structure to understand what test cases exist and where we should continue.",
+            "toolCalls": [
+              {
+                "id": "toolu_01PLAeu48micCoj9CBVp5gmQ",
+                "name": "list_dir",
+                "progressMessage": "Read directory [billing](file:///c%3A/Users/Shiva_Yad_007/Desktop/BSS%20Billing%20Service/billing-service/src/test/java/com/nwf/billing)",
+                "status": "completed",
+                "result": []
+              },
+              {
+                "id": "toolu_0129mswk1uzsYB6yNdiHNFzF",
+                "name": "list_dir",
+                "progressMessage": "Read directory [billing](file:///c%3A/Users/Shiva_Yad_007/Desktop/BSS%20Billing%20Service/billing-service/src/main/java/com/nwf/billing)",
+                "status": "completed",
+                "result": []
+              }
+            ]
+          }
+        ],
+        "panelMessages": [],
+        "steps": [],
+        "agentMessages": [],
+        "data": {},
+        "modelName": "Claude Haiku 4.5",
+        "billingMultiplier": 1.0
+      },
+      "turnId": "7fdf627e-6731-4666-9c34-ba4b1b29f383",
+      "role": "copilot",
+      "timestamp": "2026-02-16T06:26:27.163937100Z"
+    },
+    {
+      "message": {
+        "text": "hey, please restart a test cases where you stopped and dont write test cases for enums, entity classes"
+      },
+      "currentDocument": {
+        "uri": "/billing-service/src/test/java/com/nwf/billing/service/impl/BillingRunServiceImplTest.java"
+      },
+      "references": [],
+      "ignoredSkills": [],
+      "userLanguage": "en",
+      "source": "panel",
+      "model": "GPT-4.1",
+      "chatMode": "Agent",
+      "customChatModeId": "Agent",
+      "needToolCallConfirmation": true,
+      "turnId": "f4f81594-66fc-4ff1-ae53-d3700d8ca655",
+      "role": "user",
+      "timestamp": "2026-02-16T06:29:06.895929300Z"
+    },
+    {
+      "reply": {
+        "annotations": [],
+        "references": [],
+        "hideText": false,
+        "notifications": [],
+        "followups": [],
+        "errorMessages": [
+          {
+            "error": {
+              "message": "You\u0027ve reached your monthly chat messages quota. Upgrade to Copilot Pro (30-day free trial) or wait for your allowance to renew. Request ID: cd6778a4-e452-46f8-b2cf-fb6d4361dfe0",
+              "code": 402
+            }
+          }
+        ],
+        "editAgentRounds": [],
+        "panelMessages": [],
+        "steps": [],
+        "agentMessages": [],
+        "data": {},
+        "modelName": "GPT-4.1",
+        "billingMultiplier": 1.0
+      },
+      "turnId": "0984e406-69b3-4a5e-a86c-f28bccfe2d84",
+      "role": "copilot",
+      "timestamp": "2026-02-16T06:29:06.990854800Z"
+    },
+    {
+      "message": {
+        "text": "hey, please restart a test cases where you stopped and dont write test cases for enums, entity classes"
+      },
+      "currentDocument": {
+        "uri": "/billing-service/src/test/java/com/nwf/billing/service/impl/BillingRunServiceImplTest.java"
+      },
+      "references": [],
+      "ignoredSkills": [],
+      "userLanguage": "en",
+      "source": "panel",
+      "model": "GPT-5 mini",
+      "chatMode": "Agent",
+      "customChatModeId": "Agent",
+      "needToolCallConfirmation": true,
+      "turnId": "62c20c43-214f-4d46-8c63-c08d07cd1311",
+      "role": "user",
+      "timestamp": "2026-02-16T06:29:31.702657100Z"
+    },
+    {
+      "reply": {
+        "annotations": [],
+        "references": [],
+        "hideText": false,
+        "notifications": [],
+        "followups": [],
+        "errorMessages": [
+          {
+            "error": {
+              "message": "You\u0027ve reached your monthly chat messages quota. Upgrade to Copilot Pro (30-day free trial) or wait for your allowance to renew. Request ID: 80c4a539-5b92-4c28-a289-ec26af83f939",
+              "code": 402
+            }
+          }
+        ],
+        "editAgentRounds": [],
+        "panelMessages": [],
+        "steps": [],
+        "agentMessages": [],
+        "data": {},
+        "modelName": "GPT-5 mini",
+        "billingMultiplier": 1.0
+      },
+      "turnId": "a4e56a56-ae9f-459c-a57b-eed425529a05",
+      "role": "copilot",
+      "timestamp": "2026-02-16T06:29:31.781510Z"
+    },
+    {
+      "message": {
+        "text": "hey, please restart a test cases where you stopped and dont write test cases for enums, entity classes"
+      },
+      "currentDocument": {
+        "uri": "/billing-service/src/test/java/com/nwf/billing/service/impl/BillingRunServiceImplTest.java"
+      },
+      "references": [],
+      "ignoredSkills": [],
+      "userLanguage": "en",
+      "source": "panel",
+      "model": "GPT-5 mini",
+      "chatMode": "Ask",
+      "needToolCallConfirmation": true,
+      "turnId": "172fe2a7-2e9e-4348-ad85-d642e529cb92",
+      "role": "user",
+      "timestamp": "2026-02-16T06:29:39.697838800Z"
+    },
+    {
+      "reply": {
+        "annotations": [],
+        "references": [],
+        "hideText": false,
+        "notifications": [],
+        "followups": [],
+        "errorMessages": [
+          {
+            "error": {
+              "message": "You\u0027ve reached your monthly chat messages quota. Upgrade to Copilot Pro (30-day free trial) or wait for your allowance to renew. Request ID: 0b70c044-43b0-4a54-b780-54518b153aed",
+              "code": 402
+            }
+          }
+        ],
+        "editAgentRounds": [],
+        "panelMessages": [],
+        "steps": [],
+        "agentMessages": [],
+        "data": {},
+        "modelName": "GPT-5 mini",
+        "billingMultiplier": 1.0
+      },
+      "turnId": "e06c5cb0-9697-4897-a98b-785145f8dddf",
+      "role": "copilot",
+      "timestamp": "2026-02-16T06:29:39.782765200Z"
+    }
+  ],
+  "creationDate": "2026-02-16T06:26:23.353843Z",
+  "lastMessageDate": "2026-02-16T06:29:41.193323600Z"
+}

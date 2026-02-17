@@ -1,0 +1,159 @@
+package com.nwf.billing.service.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import com.nwf.billing.entity.BillingAccount;
+import com.nwf.billing.entity.BillingAdjustment;
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.enums.AdjustmentType;
+import com.nwf.billing.repository.BillingAdjustmentRepository;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class AdjustmentServiceImplTest {
+
+    @Mock
+    private BillingAdjustmentRepository billingAdjustmentRepository;
+
+    @InjectMocks
+    private AdjustmentServiceImpl adjustmentService;
+
+    private BillingAccount billingAccount;
+    private BillingCycle billingCycle;
+    private UUID accountId;
+
+    @BeforeEach
+    void setUp() {
+        accountId = UUID.randomUUID();
+
+        billingAccount = mock(BillingAccount.class);
+        billingCycle = mock(BillingCycle.class);
+
+        when(billingAccount.getId()).thenReturn(accountId);
+        when(billingCycle.getId()).thenReturn(UUID.randomUUID());
+    }
+
+    @Nested
+    @DisplayName("calculateAdjustments()")
+    class CalculateAdjustmentsTests {
+
+        @Test
+        @DisplayName("Should return ZERO when no adjustments found")
+        void shouldReturnZero_whenNoAdjustmentsExist() {
+
+            // Arrange
+            when(billingAdjustmentRepository.findByBillingAccountId(accountId))
+                    .thenReturn(Collections.emptyList());
+
+            // Act
+            BigDecimal result =
+                    adjustmentService.calculateAdjustments(billingAccount, billingCycle);
+
+            // Assert
+            assertEquals(BigDecimal.ZERO, result);
+            verify(billingAdjustmentRepository, times(1))
+                    .findByBillingAccountId(accountId);
+        }
+
+        @Test
+        @DisplayName("Should calculate correct total for CREDIT and DEBIT adjustments")
+        void shouldCalculateCorrectTotal_forCreditAndDebit() {
+
+            // Arrange
+            BillingAdjustment credit = buildAdjustment(
+                    AdjustmentType.CREDIT,
+                    BigDecimal.valueOf(100)
+            );
+
+            BillingAdjustment debit = buildAdjustment(
+                    AdjustmentType.DEBIT,
+                    BigDecimal.valueOf(50)
+            );
+
+            when(billingAdjustmentRepository.findByBillingAccountId(accountId))
+                    .thenReturn(List.of(credit, debit));
+
+            // Act
+            BigDecimal result =
+                    adjustmentService.calculateAdjustments(billingAccount, billingCycle);
+
+            // CREDIT = -100
+            // DEBIT = +50
+            // TOTAL = -50
+
+            // Assert
+            assertEquals(BigDecimal.valueOf(-50), result);
+        }
+
+        @Test
+        @DisplayName("Should treat REFUND as negative adjustment")
+        void shouldTreatRefundAsNegative() {
+
+            // Arrange
+            BillingAdjustment refund = buildAdjustment(
+                    AdjustmentType.REFUND,
+                    BigDecimal.valueOf(200)
+            );
+
+            when(billingAdjustmentRepository.findByBillingAccountId(accountId))
+                    .thenReturn(List.of(refund));
+
+            // Act
+            BigDecimal result =
+                    adjustmentService.calculateAdjustments(billingAccount, billingCycle);
+
+            // Assert
+            assertEquals(BigDecimal.valueOf(-200), result);
+        }
+
+        @Test
+        @DisplayName("Should return ZERO for unknown adjustment type")
+        void shouldReturnZero_forUnknownAdjustmentType() {
+
+            // Arrange
+            BillingAdjustment unknown = mock(BillingAdjustment.class);
+
+            when(unknown.getAdjustmentType()).thenReturn(null);
+            when(unknown.getAmount()).thenReturn(BigDecimal.valueOf(500));
+
+            when(billingAdjustmentRepository.findByBillingAccountId(accountId))
+                    .thenReturn(List.of(unknown));
+
+            // Act
+            BigDecimal result =
+                    adjustmentService.calculateAdjustments(billingAccount, billingCycle);
+
+            // Assert
+            assertEquals(BigDecimal.ZERO, result);
+        }
+    }
+
+    // ==========================
+    // Test Helper
+    // ==========================
+
+    private BillingAdjustment buildAdjustment(
+            AdjustmentType type,
+            BigDecimal amount
+    ) {
+        BillingAdjustment adjustment = mock(BillingAdjustment.class);
+        when(adjustment.getAdjustmentType()).thenReturn(type);
+        when(adjustment.getAmount()).thenReturn(amount);
+        return adjustment;
+    }
+}

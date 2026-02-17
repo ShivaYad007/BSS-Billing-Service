@@ -1,0 +1,144 @@
+package com.nwf.billing.service.impl;
+
+import java.time.YearMonth;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import com.nwf.billing.dto.BillingRunRequest;
+import com.nwf.billing.dto.BillingRunResponse;
+import com.nwf.billing.entity.BillingAccount;
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.enums.BillingAccountStatus;
+import com.nwf.billing.enums.BillingCycleStatus;
+import com.nwf.billing.repository.BillingAccountRepository;
+import com.nwf.billing.repository.BillingCycleRepository;
+import com.nwf.billing.repository.InvoiceRepository;
+import com.nwf.billing.service.BillingRunService;
+import com.nwf.billing.service.InvoiceService;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class BillingRunServiceImpl implements BillingRunService {
+
+    private final BillingCycleRepository billingCycleRepository;
+    private final BillingAccountRepository billingAccountRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final InvoiceService invoiceService;
+
+    @Transactional
+    @Override
+    public BillingRunResponse startBillingRun(BillingRunRequest request) {
+
+        String cycleMonth = YearMonth.from(request.getBillingPeriodStart()).toString(); // 2025-01
+
+        BillingCycle billingCycle = billingCycleRepository
+                .findByCycleMonth(cycleMonth)
+                .orElseGet(() -> createBillingCycle(cycleMonth));
+
+        if (billingCycle.getStatus() == BillingCycleStatus.CLOSED) {
+            throw new IllegalStateException("Billing cycle already closed");
+        }
+
+        billingCycle.setStatus(BillingCycleStatus.IN_PROGRESS);
+        System.out.println("a");
+        billingCycleRepository.save(billingCycle);
+
+        List<BillingAccount> accounts =
+                billingAccountRepository.findByStatus(BillingAccountStatus.ACTIVE);
+
+        int invoiceCount = 0;
+
+        for (BillingAccount account : accounts) {
+            if (processAccount(account, billingCycle)) {
+                invoiceCount++;
+            }
+        }
+
+        billingCycle.setStatus(BillingCycleStatus.CLOSED);
+        System.out.println("b");
+        billingCycleRepository.save(billingCycle);
+        System.out.println(billingCycle.getStartDate());
+        System.out.println(billingCycle.getStatus());
+        System.out.println(billingCycle.getId());
+        
+
+        return BillingRunResponse.builder()
+                .billingRunId(billingCycle.getId())
+                .billingPeriodStart(billingCycle.getStartDate())
+                .billingPeriodEnd(billingCycle.getEndDate())
+                .status(billingCycle.getStatus().name())
+                .totalInvoicesGenerated(invoiceCount)
+                .build();
+    }
+    
+
+    @Override
+    public BillingRunResponse getBillingRun(UUID billingRunId) {
+
+        BillingCycle cycle = billingCycleRepository.findById(billingRunId)
+                .orElseThrow(() -> new RuntimeException("Billing run not found"));
+
+        return mapToResponse(cycle);
+    }
+
+    @Override
+    public List<BillingRunResponse> getAllBillingRuns() {
+
+        return billingCycleRepository.findAll()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // ================== Internal Helpers ==================
+
+    private boolean processAccount(BillingAccount account, BillingCycle billingCycle) {
+
+        boolean invoiceExists =
+                invoiceRepository.existsByBillingAccountIdAndBillingCycleId(
+                        account.getId(), billingCycle.getId());
+
+        if (invoiceExists) {
+            log.info("Invoice already exists for account {}", account.getAccountId());
+            return false;
+        }
+
+        invoiceService.generateInvoice(account, billingCycle);
+        return true;
+    }
+
+    private BillingCycle createBillingCycle(String cycleMonth) {
+
+        YearMonth ym = YearMonth.parse(cycleMonth);
+        System.out.println(BillingCycle.builder().id(null));
+
+        return billingCycleRepository.save(
+                BillingCycle.builder()
+                        .id(UUID.randomUUID())
+                        .cycleMonth(cycleMonth)
+                        .startDate(ym.atDay(1))
+                        .endDate(ym.atEndOfMonth())
+                        .status(BillingCycleStatus.OPEN)
+                        .build()
+        );
+    }
+
+    private BillingRunResponse mapToResponse(BillingCycle cycle) {
+
+        return BillingRunResponse.builder()
+                .billingRunId(cycle.getId())
+                .billingPeriodStart(cycle.getStartDate())
+                .billingPeriodEnd(cycle.getEndDate())
+                .status(cycle.getStatus().name())
+                .build();
+    }
+}
+
+

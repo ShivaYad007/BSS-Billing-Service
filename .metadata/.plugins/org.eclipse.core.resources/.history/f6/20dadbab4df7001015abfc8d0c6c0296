@@ -1,0 +1,24 @@
+package com.nwf.billing.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Entity
+@Table(name = "billing_cycle")
+@Getter @Setter
+public class BillingCycle {
+
+    @Id
+//    @JdbcTypeCode(SqlTypes.CHAR) // Forces Java UUID -> MySQL CHAR(36)
+    private UUID id;
+
+    private String cycleMonth;
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private String status;
+}

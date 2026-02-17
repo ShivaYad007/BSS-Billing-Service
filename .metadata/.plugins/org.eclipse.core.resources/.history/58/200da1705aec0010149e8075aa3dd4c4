@@ -1,0 +1,61 @@
+package com.nwf.billing.controller;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.nwf.billing.dto.BillingRunRequest;
+import com.nwf.billing.dto.BillingRunResponse;
+import com.nwf.billing.dto.CustomApiResponse;
+import com.nwf.billing.service.BillingRunService;
+
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/billing-runs")
+@RequiredArgsConstructor
+public class BillingRunController {
+
+    private final BillingRunService billingRunService;
+
+    @PostMapping
+    public ResponseEntity<CustomApiResponse<BillingRunResponse>> startBillingRun(
+            @RequestBody @Valid BillingRunRequest request) {
+
+        BillingRunResponse response = billingRunService.startBillingRun(request);
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing run started successfully", response)
+        );
+    }
+
+    @GetMapping("/{billingRunId}")
+    public ResponseEntity<CustomApiResponse<BillingRunResponse>> getBillingRun(
+            @PathVariable UUID billingRunId) {
+
+        BillingRunResponse response = billingRunService.getBillingRun(billingRunId);
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing run fetched successfully", response)
+        );
+    }
+
+    @GetMapping
+    public ResponseEntity<CustomApiResponse<List<BillingRunResponse>>> getAllBillingRuns() {
+
+        List<BillingRunResponse> runs = billingRunService.getAllBillingRuns();
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing runs fetched successfully", runs)
+        );
+    }
+}
+

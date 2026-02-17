@@ -1,0 +1,227 @@
+package com.nwf.billing.service.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.nwf.billing.entity.BillingAccount;
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.entity.InvoiceLineItem;
+import com.nwf.billing.enums.BillingAccountStatus;
+import com.nwf.billing.enums.BillingCycleStatus;
+import com.nwf.billing.enums.ChargeType;
+
+@DisplayName("ChargeCalculationServiceImpl Tests")
+class ChargeCalculationServiceImplTest {
+
+    private ChargeCalculationServiceImpl chargeCalculationService;
+    private BillingAccount billingAccount;
+    private BillingCycle billingCycle;
+
+    @BeforeEach
+    void setUp() {
+        chargeCalculationService = new ChargeCalculationServiceImpl();
+        
+        // Setup test billing account
+        billingAccount = BillingAccount.builder()
+                .id(UUID.randomUUID())
+                .accountId("TEST-ACCOUNT-001")
+                .billingCycleDay(1)
+                .planCode("INTERNET_100")
+                .taxRegion("CA")
+                .status(BillingAccountStatus.ACTIVE)
+                .build();
+        
+        // Setup test billing cycle (Jan 2026)
+        billingCycle = BillingCycle.builder()
+                .id(UUID.randomUUID())
+                .cycleMonth("2026-01")
+                .startDate(LocalDate.of(2026, 1, 1))
+                .endDate(LocalDate.of(2026, 1, 31))
+                .status(BillingCycleStatus.OPEN)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Should calculate full month charge when billing cycle day is 1")
+    void testCalculateChargesFullMonth() {
+        // Given: Account with billing cycle day 1 (no proration)
+        billingAccount.setBillingCycleDay(1);
+        
+        // When
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        // Then
+        assertNotNull(charges);
+        assertEquals(1, charges.size());
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertEquals(ChargeType.BASE_PLAN, lineItem.getChargeType());
+        assertEquals(BigDecimal.valueOf(50), lineItem.getUnitPrice()); // INTERNET_100 = $50
+        assertEquals(BigDecimal.valueOf(50), lineItem.getAmount());
+        assertEquals("Monthly Internet Plan", lineItem.getDescription());
+    }
+
+    @Test
+    @DisplayName("Should calculate prorated charge when billing cycle day is > 1")
+    void testCalculateChargesProrated() {
+        // Given: Account with billing cycle day 15 (proration required)
+        billingAccount.setBillingCycleDay(15);
+        
+        // When
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        // Then
+        assertNotNull(charges);
+        assertEquals(1, charges.size());
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertEquals(ChargeType.PRORATED, lineItem.getChargeType());
+        assertEquals("Prorated Internet Plan", lineItem.getDescription());
+        
+        // Days from 15th to 31st = 17 days (including 31st)
+        // Prorated amount = 50 * (17 / 31) = 27.42
+        BigDecimal expectedAmount = BigDecimal.valueOf(27.42);
+        assertEquals(expectedAmount, lineItem.getAmount());
+    }
+
+    @Test
+    @DisplayName("Should return correct price for INTERNET_100 plan")
+    void testPlanPrice_INTERNET_100() {
+        billingAccount.setPlanCode("INTERNET_100");
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        assertEquals(BigDecimal.valueOf(50), charges.get(0).getUnitPrice());
+    }
+
+    @Test
+    @DisplayName("Should return correct price for INTERNET_300 plan")
+    void testPlanPrice_INTERNET_300() {
+        billingAccount.setPlanCode("INTERNET_300");
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        assertEquals(BigDecimal.valueOf(70), charges.get(0).getUnitPrice());
+    }
+
+    @Test
+    @DisplayName("Should return correct price for INTERNET_500 plan")
+    void testPlanPrice_INTERNET_500() {
+        billingAccount.setPlanCode("INTERNET_500");
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        assertEquals(BigDecimal.valueOf(90), charges.get(0).getUnitPrice());
+    }
+
+    @Test
+    @DisplayName("Should throw exception for unknown plan code")
+    void testUnknownPlanCodeThrowsException() {
+        billingAccount.setPlanCode("UNKNOWN_PLAN");
+        
+        assertThrows(IllegalArgumentException.class, 
+            () -> chargeCalculationService.calculateCharges(billingAccount, billingCycle));
+    }
+
+    @Test
+    @DisplayName("Should set correct date range for full month charge")
+    void testDateRangeFullMonth() {
+        billingAccount.setBillingCycleDay(1);
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertEquals(LocalDate.of(2026, 1, 1), lineItem.getStartDate());
+        assertEquals(LocalDate.of(2026, 1, 31), lineItem.getEndDate());
+    }
+
+    @Test
+    @DisplayName("Should set correct date range for prorated charge")
+    void testDateRangeProrated() {
+        billingAccount.setBillingCycleDay(15);
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertEquals(LocalDate.of(2026, 1, 15), lineItem.getStartDate());
+        assertEquals(LocalDate.of(2026, 1, 31), lineItem.getEndDate());
+    }
+
+    @Test
+    @DisplayName("Should always return non-null list")
+    void testReturnsNonNullList() {
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        assertNotNull(charges);
+        assertFalse(charges.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 5, 10, 15, 20, 28})
+    @DisplayName("Should calculate charges for various billing cycle days")
+    void testMultipleBillingCycleDays(int cycleDay) {
+        billingAccount.setBillingCycleDay(cycleDay);
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        assertNotNull(charges);
+        assertEquals(1, charges.size());
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertNotNull(lineItem.getAmount());
+        assertTrue(lineItem.getAmount().compareTo(BigDecimal.ZERO) > 0);
+    }
+
+    @Test
+    @DisplayName("Should have correct quantity for all charges")
+    void testChargeQuantity() {
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        assertEquals(1, lineItem.getQuantity());
+    }
+
+    @Test
+    @DisplayName("Should calculate prorated amount less than or equal to full month price")
+    void testProratedAmountLessThanFullMonth() {
+        billingAccount.setBillingCycleDay(20);
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, billingCycle);
+        
+        InvoiceLineItem lineItem = charges.get(0);
+        // Prorated amount should be less than full month price (50)
+        assertTrue(lineItem.getAmount().compareTo(BigDecimal.valueOf(50)) < 0);
+    }
+
+    @Test
+    @DisplayName("Should handle February billing cycle with 28 days")
+    void testFebruaryBillingCycle() {
+        // February 2026 (non-leap year)
+        BillingCycle februaryCycle = BillingCycle.builder()
+                .id(UUID.randomUUID())
+                .cycleMonth("2026-02")
+                .startDate(LocalDate.of(2026, 2, 1))
+                .endDate(LocalDate.of(2026, 2, 28))
+                .status(BillingCycleStatus.OPEN)
+                .build();
+        
+        billingAccount.setBillingCycleDay(15);
+        
+        List<InvoiceLineItem> charges = chargeCalculationService.calculateCharges(billingAccount, februaryCycle);
+        
+        assertNotNull(charges);
+        assertEquals(1, charges.size());
+        assertEquals(LocalDate.of(2026, 2, 15), charges.get(0).getStartDate());
+    }
+}

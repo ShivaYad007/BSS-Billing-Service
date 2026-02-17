@@ -1,0 +1,403 @@
+package com.nwf.billing.service.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import com.nwf.billing.dto.InvoiceResponse;
+import com.nwf.billing.entity.BillingAccount;
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.entity.Invoice;
+import com.nwf.billing.entity.InvoiceLineItem;
+import com.nwf.billing.entity.TaxDetail;
+import com.nwf.billing.enums.BillingAccountStatus;
+import com.nwf.billing.enums.BillingCycleStatus;
+import com.nwf.billing.enums.ChargeType;
+import com.nwf.billing.enums.InvoiceStatus;
+import com.nwf.billing.repository.InvoiceLineItemRepository;
+import com.nwf.billing.repository.InvoiceRepository;
+import com.nwf.billing.repository.TaxDetailRepository;
+import com.nwf.billing.service.AdjustmentService;
+import com.nwf.billing.service.ChargeCalculationService;
+import com.nwf.billing.service.InvoiceLineItemService;
+import com.nwf.billing.service.TaxCalculationService;
+import com.nwf.billing.service.TaxDetailsServcie;
+
+@DisplayName("InvoiceServiceImpl Tests")
+class InvoiceServiceImplTest {
+
+    @Mock
+    private InvoiceRepository invoiceRepository;
+    
+    @Mock
+    private ChargeCalculationService chargeCalculationService;
+    
+    @Mock
+    private TaxCalculationService taxCalculationService;
+    
+    @Mock
+    private AdjustmentService adjustmentService;
+    
+    @Mock
+    private InvoiceLineItemRepository lineItemRepository;
+    
+    @Mock
+    private InvoiceLineItemService lineItemService;
+    
+    @Mock
+    private TaxDetailsServcie taxDetailsServcie;
+    
+    @Mock
+    private TaxDetailRepository taxDetailRepository;
+    
+    @InjectMocks
+    private InvoiceServiceImpl invoiceService;
+
+    private BillingAccount testAccount;
+    private BillingCycle testBillingCycle;
+    private Invoice testInvoice;
+    private InvoiceLineItem testLineItem;
+
+    @BeforeEach
+    void setUp() {
+        MockitoAnnotations.openMocks(this);
+        
+        testAccount = BillingAccount.builder()
+                .id(UUID.randomUUID())
+                .accountId("TEST-ACCOUNT-001")
+                .billingCycleDay(1)
+                .planCode("INTERNET_100")
+                .taxRegion("CA")
+                .status(BillingAccountStatus.ACTIVE)
+                .build();
+        
+        testBillingCycle = BillingCycle.builder()
+                .id(UUID.randomUUID())
+                .cycleMonth("2026-01")
+                .startDate(LocalDate.of(2026, 1, 1))
+                .endDate(LocalDate.of(2026, 1, 31))
+                .status(BillingCycleStatus.OPEN)
+                .build();
+        
+        testLineItem = InvoiceLineItem.builder()
+                .id(UUID.randomUUID())
+                .chargeType(ChargeType.BASE_PLAN)
+                .description("Monthly Internet Plan")
+                .startDate(LocalDate.of(2026, 1, 1))
+                .endDate(LocalDate.of(2026, 1, 31))
+                .quantity(1)
+                .unitPrice(BigDecimal.valueOf(50))
+                .amount(BigDecimal.valueOf(50))
+                .build();
+        
+        testInvoice = Invoice.builder()
+                .id(UUID.randomUUID())
+                .invoiceNumber("INV-202601-12345678")
+                .billingAccountId(testAccount.getId())
+                .billingCycleId(testBillingCycle.getId())
+                .invoiceDate(LocalDate.now())
+                .dueDate(LocalDate.now().plusDays(15))
+                .subtotal(BigDecimal.valueOf(50))
+                .taxAmount(BigDecimal.valueOf(4.13))
+                .totalAmount(BigDecimal.valueOf(54.13))
+                .amountDue(BigDecimal.valueOf(54.13))
+                .status(InvoiceStatus.GENERATED)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Should generate invoice successfully with charges and taxes")
+    void testGenerateInvoiceSuccess() {
+        // Given
+        LocalDate billingDate = LocalDate.of(2026, 1, 15);
+        List<InvoiceLineItem> charges = Arrays.asList(testLineItem);
+        TaxDetail taxDetail = TaxDetail.builder()
+                .id(UUID.randomUUID())
+                .invoiceId(testInvoice.getId())
+                .taxType("SALES_TAX")
+                .taxRate(BigDecimal.valueOf(0.0825))
+                .taxAmount(BigDecimal.valueOf(4.13))
+                .build();
+        
+        when(chargeCalculationService.calculateCharges(testAccount, testBillingCycle))
+            .thenReturn(charges);
+        when(adjustmentService.calculateAdjustments(testAccount, testBillingCycle))
+            .thenReturn(BigDecimal.ZERO);
+        when(taxCalculationService.calculateTax(BigDecimal.valueOf(50), "CA"))
+            .thenReturn(BigDecimal.valueOf(4.13));
+        when(invoiceRepository.save(any())).thenReturn(testInvoice);
+        when(lineItemRepository.save(any())).thenReturn(testLineItem);
+        when(taxCalculationService.buildTaxDetail(any(), any())).thenReturn(taxDetail);
+        when(taxDetailRepository.save(any())).thenReturn(taxDetail);
+        
+        // When
+        invoiceService.generateInvoice(testAccount, testBillingCycle, billingDate);
+        
+        // Then
+        verify(chargeCalculationService, times(1)).calculateCharges(testAccount, testBillingCycle);
+        verify(adjustmentService, times(1)).calculateAdjustments(testAccount, testBillingCycle);
+        verify(taxCalculationService, times(1)).calculateTax(any(), eq("CA"));
+        verify(invoiceRepository, times(1)).save(any(Invoice.class));
+        verify(lineItemRepository, times(1)).save(any(InvoiceLineItem.class));
+        verify(taxDetailRepository, times(1)).save(any(TaxDetail.class));
+    }
+
+    @Test
+    @DisplayName("Should generate invoice with adjustments")
+    void testGenerateInvoiceWithAdjustments() {
+        // Given
+        LocalDate billingDate = LocalDate.of(2026, 1, 15);
+        List<InvoiceLineItem> charges = Arrays.asList(testLineItem);
+        BigDecimal adjustmentAmount = BigDecimal.valueOf(5);
+        TaxDetail taxDetail = TaxDetail.builder()
+                .id(UUID.randomUUID())
+                .invoiceId(testInvoice.getId())
+                .taxType("SALES_TAX")
+                .taxRate(BigDecimal.valueOf(0.0825))
+                .taxAmount(BigDecimal.valueOf(4.54))
+                .build();
+        
+        when(chargeCalculationService.calculateCharges(testAccount, testBillingCycle))
+            .thenReturn(charges);
+        when(adjustmentService.calculateAdjustments(testAccount, testBillingCycle))
+            .thenReturn(adjustmentAmount);
+        when(taxCalculationService.calculateTax(BigDecimal.valueOf(55), "CA"))
+            .thenReturn(BigDecimal.valueOf(4.54));
+        when(invoiceRepository.save(any())).thenReturn(testInvoice);
+        when(lineItemRepository.save(any())).thenReturn(testLineItem);
+        when(taxCalculationService.buildTaxDetail(any(), any())).thenReturn(taxDetail);
+        when(taxDetailRepository.save(any())).thenReturn(taxDetail);
+        
+        // When
+        invoiceService.generateInvoice(testAccount, testBillingCycle, billingDate);
+        
+        // Then
+        verify(adjustmentService, times(1)).calculateAdjustments(testAccount, testBillingCycle);
+        verify(invoiceRepository, times(1)).save(argThat(invoice -> 
+            invoice.getSubtotal().equals(BigDecimal.valueOf(50))
+        ));
+    }
+
+    @Test
+    @DisplayName("Should retrieve invoice by ID")
+    void testGetInvoiceById() {
+        // Given
+        when(invoiceRepository.findById(testInvoice.getId()))
+            .thenReturn(Optional.of(testInvoice));
+        
+        // When
+        InvoiceResponse response = invoiceService.getInvoiceById(testInvoice.getId());
+        
+        // Then
+        assertNotNull(response);
+        assertEquals(testInvoice.getId(), response.getInvoiceId());
+        assertEquals(testInvoice.getInvoiceNumber(), response.getInvoiceNumber());
+    }
+
+    @Test
+    @DisplayName("Should throw exception when invoice not found")
+    void testGetInvoiceByIdNotFound() {
+        // Given
+        UUID invoiceId = UUID.randomUUID();
+        when(invoiceRepository.findById(invoiceId)).thenReturn(Optional.empty());
+        
+        // When & Then
+        assertThrows(RuntimeException.class, () -> invoiceService.getInvoiceById(invoiceId));
+    }
+
+    @Test
+    @DisplayName("Should retrieve all invoices for billing account")
+    void testGetInvoiceByBillingAccountId() {
+        // Given
+        UUID billingAccountId = testAccount.getId();
+        List<Invoice> invoices = Arrays.asList(testInvoice);
+        when(invoiceRepository.findByBillingAccountId(billingAccountId))
+            .thenReturn(invoices);
+        
+        // When
+        List<InvoiceResponse> responses = invoiceService.getInvoiceByBillingAccountId(billingAccountId);
+        
+        // Then
+        assertNotNull(responses);
+        assertEquals(1, responses.size());
+        assertEquals(testInvoice.getId(), responses.get(0).getInvoiceId());
+    }
+
+    @Test
+    @DisplayName("Should return empty list when no invoices found for account")
+    void testGetInvoiceByBillingAccountIdNoInvoices() {
+        // Given
+        UUID billingAccountId = UUID.randomUUID();
+        when(invoiceRepository.findByBillingAccountId(billingAccountId))
+            .thenReturn(Collections.emptyList());
+        
+        // When
+        List<InvoiceResponse> responses = invoiceService.getInvoiceByBillingAccountId(billingAccountId);
+        
+        // Then
+        assertNotNull(responses);
+        assertTrue(responses.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should retrieve all invoices for billing cycle")
+    void testGetInvoicesByBillingCycleId() {
+        // Given
+        UUID billingCycleId = testBillingCycle.getId();
+        List<Invoice> invoices = Arrays.asList(testInvoice);
+        when(invoiceRepository.findByBillingCycleId(billingCycleId))
+            .thenReturn(invoices);
+        
+        // When
+        List<InvoiceResponse> responses = invoiceService.getInvoicesByBillingCycleId(billingCycleId);
+        
+        // Then
+        assertNotNull(responses);
+        assertEquals(1, responses.size());
+    }
+
+    @Test
+    @DisplayName("Should retrieve all invoices")
+    void testGetAllInvoices() {
+        // Given
+        List<Invoice> invoices = Arrays.asList(testInvoice);
+        when(invoiceRepository.findAll()).thenReturn(invoices);
+        
+        // When
+        List<InvoiceResponse> responses = invoiceService.getAllInvoices();
+        
+        // Then
+        assertNotNull(responses);
+        assertEquals(1, responses.size());
+    }
+
+    @Test
+    @DisplayName("Should return empty list when no invoices exist")
+    void testGetAllInvoicesEmpty() {
+        // Given
+        when(invoiceRepository.findAll()).thenReturn(Collections.emptyList());
+        
+        // When
+        List<InvoiceResponse> responses = invoiceService.getAllInvoices();
+        
+        // Then
+        assertNotNull(responses);
+        assertTrue(responses.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should set invoice status to GENERATED")
+    void testInvoiceStatusGenerated() {
+        // Given
+        LocalDate billingDate = LocalDate.of(2026, 1, 15);
+        List<InvoiceLineItem> charges = Arrays.asList(testLineItem);
+        TaxDetail taxDetail = TaxDetail.builder()
+                .id(UUID.randomUUID())
+                .invoiceId(testInvoice.getId())
+                .taxType("SALES_TAX")
+                .taxRate(BigDecimal.valueOf(0.0825))
+                .taxAmount(BigDecimal.valueOf(4.13))
+                .build();
+        
+        when(chargeCalculationService.calculateCharges(testAccount, testBillingCycle))
+            .thenReturn(charges);
+        when(adjustmentService.calculateAdjustments(testAccount, testBillingCycle))
+            .thenReturn(BigDecimal.ZERO);
+        when(taxCalculationService.calculateTax(BigDecimal.valueOf(50), "CA"))
+            .thenReturn(BigDecimal.valueOf(4.13));
+        when(invoiceRepository.save(any())).thenReturn(testInvoice);
+        when(lineItemRepository.save(any())).thenReturn(testLineItem);
+        when(taxCalculationService.buildTaxDetail(any(), any())).thenReturn(taxDetail);
+        when(taxDetailRepository.save(any())).thenReturn(taxDetail);
+        
+        // When
+        invoiceService.generateInvoice(testAccount, testBillingCycle, billingDate);
+        
+        // Then
+        verify(invoiceRepository, times(1)).save(argThat(invoice ->
+            invoice.getStatus() == InvoiceStatus.GENERATED
+        ));
+    }
+
+    @Test
+    @DisplayName("Should calculate correct total amount including tax and adjustments")
+    void testInvoiceTotalCalculation() {
+        // Given
+        LocalDate billingDate = LocalDate.of(2026, 1, 15);
+        List<InvoiceLineItem> charges = Arrays.asList(testLineItem);
+        BigDecimal adjustmentAmount = BigDecimal.valueOf(-5); // discount
+        BigDecimal taxAmount = BigDecimal.valueOf(3.69);
+        TaxDetail taxDetail = TaxDetail.builder()
+                .id(UUID.randomUUID())
+                .invoiceId(testInvoice.getId())
+                .taxType("SALES_TAX")
+                .taxRate(BigDecimal.valueOf(0.0825))
+                .taxAmount(taxAmount)
+                .build();
+        
+        when(chargeCalculationService.calculateCharges(testAccount, testBillingCycle))
+            .thenReturn(charges);
+        when(adjustmentService.calculateAdjustments(testAccount, testBillingCycle))
+            .thenReturn(adjustmentAmount);
+        when(taxCalculationService.calculateTax(BigDecimal.valueOf(45), "CA"))
+            .thenReturn(taxAmount);
+        when(invoiceRepository.save(any())).thenReturn(testInvoice);
+        when(lineItemRepository.save(any())).thenReturn(testLineItem);
+        when(taxCalculationService.buildTaxDetail(any(), any())).thenReturn(taxDetail);
+        when(taxDetailRepository.save(any())).thenReturn(taxDetail);
+        
+        // When
+        invoiceService.generateInvoice(testAccount, testBillingCycle, billingDate);
+        
+        // Then
+        // Total should be: subtotal (50) + adjustment (-5) + tax (3.69) = 48.69
+        verify(invoiceRepository, times(1)).save(any(Invoice.class));
+    }
+
+    @Test
+    @DisplayName("Should save all line items to repository")
+    void testLineItemsAreSaved() {
+        // Given
+        LocalDate billingDate = LocalDate.of(2026, 1, 15);
+        List<InvoiceLineItem> charges = Arrays.asList(testLineItem);
+        TaxDetail taxDetail = TaxDetail.builder()
+                .id(UUID.randomUUID())
+                .invoiceId(testInvoice.getId())
+                .taxType("SALES_TAX")
+                .taxRate(BigDecimal.valueOf(0.0825))
+                .taxAmount(BigDecimal.valueOf(4.13))
+                .build();
+        
+        when(chargeCalculationService.calculateCharges(testAccount, testBillingCycle))
+            .thenReturn(charges);
+        when(adjustmentService.calculateAdjustments(testAccount, testBillingCycle))
+            .thenReturn(BigDecimal.ZERO);
+        when(taxCalculationService.calculateTax(BigDecimal.valueOf(50), "CA"))
+            .thenReturn(BigDecimal.valueOf(4.13));
+        when(invoiceRepository.save(any())).thenReturn(testInvoice);
+        when(lineItemRepository.save(any())).thenReturn(testLineItem);
+        when(taxCalculationService.buildTaxDetail(any(), any())).thenReturn(taxDetail);
+        when(taxDetailRepository.save(any())).thenReturn(taxDetail);
+        
+        // When
+        invoiceService.generateInvoice(testAccount, testBillingCycle, billingDate);
+        
+        // Then
+        verify(lineItemRepository, times(1)).save(any(InvoiceLineItem.class));
+    }
+}

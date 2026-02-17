@@ -1,0 +1,16 @@
+package com.nwf.billing.dto;
+
+import java.time.LocalDate;
+
+import lombok.Data;
+
+@Data
+public class BillingRunRequest {
+
+    private LocalDate billingPeriodStart;
+
+    private LocalDate billingPeriodEnd;
+
+    private String triggeredBy; // SYSTEM / ADMIN
+    
+}

@@ -1,0 +1,92 @@
+package com.nwf.billing.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.nwf.billing.dto.BillingRunRequest;
+import com.nwf.billing.dto.BillingRunResponse;
+import com.nwf.billing.dto.CustomApiResponse;
+import com.nwf.billing.service.BillingRunService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@Validated
+@RequestMapping("/api/billing-runs")
+@RequiredArgsConstructor
+public class BillingRunController {
+
+    private final BillingRunService billingRunService;
+    
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public Map<String, String> handleValidationExceptions(
+      MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach((error) -> {
+            String fieldName = ((FieldError) error).getField();
+            String errorMessage = error.getDefaultMessage();
+            errors.put(fieldName, errorMessage);
+        });
+        return errors;
+    }
+    
+    
+    @PostMapping("/run")
+    public BillingRunRequest startRun(
+           @Valid @RequestBody BillingRunRequest request) {
+    	System.out.println(request.getTriggeredBy());
+
+
+        return request;
+    }
+
+    @PostMapping
+    public ResponseEntity<CustomApiResponse<BillingRunResponse>> startBillingRun(
+            @RequestBody @Valid BillingRunRequest request) {
+
+        BillingRunResponse response = billingRunService.startBillingRun(request);
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing run started successfully", response)
+        );
+    }
+
+    @GetMapping("/{billingRunId}")
+    public ResponseEntity<CustomApiResponse<BillingRunResponse>> getBillingRun(
+            @PathVariable UUID billingRunId) {
+
+        BillingRunResponse response = billingRunService.getBillingRun(billingRunId);
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing run fetched successfully", response)
+        );
+    }
+
+    @GetMapping
+    public ResponseEntity<CustomApiResponse<List<BillingRunResponse>>> getAllBillingRuns() {
+
+        List<BillingRunResponse> runs = billingRunService.getAllBillingRuns();
+
+        return ResponseEntity.ok(
+                CustomApiResponse.success("Billing runs fetched successfully", runs)
+        );
+    }
+}
+

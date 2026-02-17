@@ -1,0 +1,32 @@
+package com.nwf.billing.dto;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class BillingRunResponse {
+
+    private UUID billingRunId;
+
+    private LocalDate billingPeriodStart;
+    private LocalDate billingPeriodEnd;
+
+    private String status; // IN_PROGRESS, COMPLETED, FAILED
+
+    private Integer totalInvoicesGenerated;
+
+    private LocalDateTime startedAt;
+    private LocalDateTime completedAt;
+}
+

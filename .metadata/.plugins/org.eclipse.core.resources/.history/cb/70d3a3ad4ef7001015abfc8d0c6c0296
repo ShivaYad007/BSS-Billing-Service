@@ -1,0 +1,27 @@
+package com.nwf.billing.entity;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Table(name = "billing_cycle")
+@Getter @Setter
+public class BillingCycle {
+
+    @Id
+//    @JdbcTypeCode(SqlTypes.CHAR) // Forces Java UUID -> MySQL CHAR(36)
+    @Column(length = 36)
+    private UUID id;
+
+    private String cycleMonth;
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private String status;
+}

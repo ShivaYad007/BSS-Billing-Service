@@ -1,0 +1,11 @@
+package com.nwf.billing.service.impl;
+
+import java.time.LocalDate;
+
+public class Demo {
+	public static void main(String[] args) {
+		
+		System.out.println(LocalDate.now());
+	}
+
+}

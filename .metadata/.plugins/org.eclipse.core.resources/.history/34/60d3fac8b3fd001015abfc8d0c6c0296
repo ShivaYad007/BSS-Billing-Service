@@ -1,0 +1,41 @@
+package com.nwf.billing.dto;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import com.nwf.billing.enums.BillingCycleStatus;
+
+import lombok.Builder;
+import lombok.Data;
+
+@Data
+@Builder
+public class BillingRunResponse {
+
+    /** Unique identifier of the billing run (BillingCycle ID) */
+    private UUID billingRunId;
+
+    /** Billing cycle month (YYYY-MM) */
+    private String cycleMonth;
+
+    /** Billing cycle start date */
+    private LocalDate billingPeriodStart;
+
+    /** Billing cycle end date */
+    private LocalDate billingPeriodEnd;
+
+    /** Date on which this billing run was executed */
+    private LocalDate billingDate;
+
+    /** Billing cycle status (OPEN / IN_PROGRESS / CLOSED / FAILED) */
+    private BillingCycleStatus status;
+
+    /** Number of accounts eligible for billing on this run date */
+    private int eligibleAccounts;
+
+    /** Number of invoices generated successfully */
+    private int invoicesGenerated;
+
+    /** Number of accounts skipped (already billed / inactive / errors) */
+    private int accountsSkipped;
+}

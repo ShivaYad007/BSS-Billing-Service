@@ -1,0 +1,31 @@
+package com.nwf.billing.controller;
+
+import java.time.LocalDate;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.service.BillingService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/billing")
+@RequiredArgsConstructor
+public class BillingController {
+    private final BillingService billingService;
+
+    @PostMapping("/create")
+    public ResponseEntity<BillingCycle> create() {
+        // Dummy data for example
+        BillingCycle saved = billingService.createBillingCycle(
+            "2025-01", 
+            LocalDate.of(2025, 1, 1), 
+            LocalDate.of(2025, 1, 31)
+        );
+        return ResponseEntity.ok(saved);
+    }
+}

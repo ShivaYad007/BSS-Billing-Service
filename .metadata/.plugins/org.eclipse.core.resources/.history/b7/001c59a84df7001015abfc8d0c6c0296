@@ -1,0 +1,5 @@
+package com.nwf.billing.entity;
+
+public class BillingCycle {
+
+}

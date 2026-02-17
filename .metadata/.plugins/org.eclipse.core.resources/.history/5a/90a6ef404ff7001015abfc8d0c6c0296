@@ -1,0 +1,31 @@
+package com.nwf.billing.service;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import com.nwf.billing.entity.BillingCycle;
+import com.nwf.billing.repo.BillingCycleRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class BillingService {
+    private final BillingCycleRepository repository;
+
+    public BillingCycle createBillingCycle(String month, LocalDate start, LocalDate end) {
+        BillingCycle cycle = new BillingCycle();
+        
+        // MANUALLY GENERATING THE UUID
+        cycle.setId(UUID.randomUUID()); 
+        
+        cycle.setCycleMonth(month);
+        cycle.setStartDate(start);
+        cycle.setEndDate(end);
+        cycle.setStatus("PENDING");
+        
+        return repository.save(cycle);
+    }
+}

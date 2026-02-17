@@ -1,0 +1,18 @@
+package com.nwf.billing;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/tc")
+@RequiredArgsConstructor
+public class TController {
+	TDto dto=new TDto();
+	@GetMapping("/r")
+private String test() {
+	return dto.getPlan();
+}
+}

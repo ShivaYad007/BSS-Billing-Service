@@ -1,0 +1,26 @@
+
+server:
+  port: 8083
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/bss_billing_service
+    username: Sky
+    password: Sky@77799
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none   # VERY IMPORTANT (existing tables)
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  application:
+    name: billing-service
+
+logging:
+  level:
+    root: INFO
+    com.nwf.billing: DEBUG

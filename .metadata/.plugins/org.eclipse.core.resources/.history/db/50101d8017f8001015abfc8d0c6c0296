@@ -1,0 +1,5 @@
+package com.nwf.billing.exception.handler;
+
+public class GlobalExceptionHandler {
+
+}

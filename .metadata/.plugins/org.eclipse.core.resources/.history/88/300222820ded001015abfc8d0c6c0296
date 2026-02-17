@@ -1,0 +1,26 @@
+package com.nwf.billing.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class BillingRunRequest {
+
+//	@NotNull
+//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+//    @JsonDeserialize(using = LocalDateDeserializer.class)
+//    private LocalDate billingPeriodStart;
+//
+//	@NotNull
+//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+//    @JsonDeserialize(using = LocalDateDeserializer.class)
+//    private LocalDate billingPeriodEnd;
+
+	@NotBlank
+    private String triggeredBy; // SYSTEM / ADMIN
+    
+}

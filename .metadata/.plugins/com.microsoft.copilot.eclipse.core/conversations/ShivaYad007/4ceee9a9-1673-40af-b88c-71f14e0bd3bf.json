@@ -1,0 +1,26 @@
+{
+  "conversationId": "4ceee9a9-1673-40af-b88c-71f14e0bd3bf",
+  "title": "hey, please write all possible unit test cases for...",
+  "requesterUsername": "ShivaYad007",
+  "responderUsername": "GitHub Copilot",
+  "turns": [
+    {
+      "message": {
+        "text": "hey, please write all possible unit test cases for billing-servcie project and run as code coverage "
+      },
+      "references": [],
+      "ignoredSkills": [],
+      "userLanguage": "en",
+      "source": "panel",
+      "model": "Claude Haiku 4.5",
+      "chatMode": "Agent",
+      "customChatModeId": "Agent",
+      "needToolCallConfirmation": true,
+      "turnId": "9f7c65ce-6dac-4ce0-aa3f-b77f481d21ce",
+      "role": "user",
+      "timestamp": "2026-02-15T18:56:48.764306700Z"
+    }
+  ],
+  "creationDate": "2026-02-15T18:56:48.740211100Z",
+  "lastMessageDate": "2026-02-15T18:56:48.740211100Z"
+}

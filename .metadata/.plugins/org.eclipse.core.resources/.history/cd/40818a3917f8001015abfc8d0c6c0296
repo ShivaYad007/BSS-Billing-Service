@@ -1,0 +1,5 @@
+package com.nwf.billing.common.error;
+
+public class ErrorCodes {
+
+}
