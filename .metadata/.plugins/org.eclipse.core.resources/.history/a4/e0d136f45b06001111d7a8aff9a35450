@@ -1,5 +1,0 @@
-package com.nwf.billing.filter;
-
-public class RequestIdFilter {
-
-}

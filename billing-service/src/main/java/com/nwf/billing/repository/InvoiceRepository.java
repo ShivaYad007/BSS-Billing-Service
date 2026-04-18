@@ -25,6 +25,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findByBillingAccountId(UUID billingAccountId);
     
     List<Invoice> findByBillingCycleId(UUID billingCycleId);
-    
-    
+
+    Optional<Invoice> findFirstByBillingAccountIdOrderByInvoiceDateDesc(UUID billingAccountId);
 }

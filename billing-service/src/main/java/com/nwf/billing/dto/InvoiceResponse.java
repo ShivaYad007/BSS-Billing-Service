@@ -26,6 +26,7 @@ public class InvoiceResponse {
     private LocalDate invoiceDate;
     private LocalDate dueDate;
 
+    private BigDecimal previousBalance;
     private BigDecimal subtotal;
     private BigDecimal taxAmount;
     private BigDecimal totalAmount;

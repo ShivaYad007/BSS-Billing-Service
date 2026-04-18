@@ -1,5 +1,0 @@
-package com.nwf.billing.service.impl;
-
-public class InvoiceLineItemServiceImplTest {
-
-}

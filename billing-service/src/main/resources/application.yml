@@ -1,8 +1,10 @@
-
 server:
   port: 8083
 
 spring:
+  application:
+    name: billing-service
+
   datasource:
     url: jdbc:mysql://localhost:3306/bss_billing_service
     username: Sky
@@ -11,16 +13,20 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: none   # VERY IMPORTANT (existing tables)
+      ddl-auto: update # Set to update to allow Hibernate to create/update tables if needed
     show-sql: true
     properties:
       hibernate:
         format_sql: true
 
-  application:
-    name: billing-service
+  batch:
+    jdbc:
+      initialize-schema: always # Creates Spring Batch metadata tables automatically
+    job:
+      enabled: false            # Prevent all jobs from running on startup
 
 logging:
   level:
     root: INFO
     com.nwf.billing: DEBUG
+    org.springframework.batch: INFO
