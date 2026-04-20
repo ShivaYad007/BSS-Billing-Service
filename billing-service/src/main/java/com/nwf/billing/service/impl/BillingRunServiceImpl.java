@@ -24,8 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class BillingRunServiceImpl implements BillingRunService {
 
-    @Qualifier("asyncJobLauncher")
-    private final JobLauncher jobLauncher;
+    private final JobLauncher jobLauncher; // Uses the default synchronous launcher
     
     private final Job billingJob;
 
@@ -45,13 +44,34 @@ public class BillingRunServiceImpl implements BillingRunService {
 
             log.info("Launching Spring Batch Job: billingJob for cycle: {}", cycleMonth);
             
-            // Launch Job Asynchronously
+            // Launch Job Synchronously to get results for the response
             var execution = jobLauncher.run(billingJob, params);
+            
+            // Extract counts from the StepExecutions
+            int successCount = 0;
+            int failureCount = 0;
+            int skippedCount = 0;
+            int totalAccounts = 0;
+
+            var stepExecutions = execution.getStepExecutions();
+            for (var stepExecution : stepExecutions) {
+                successCount += (int) stepExecution.getWriteCount();
+                failureCount += (int) stepExecution.getProcessSkipCount(); // Assuming skips are failures in some contexts
+                skippedCount += (int) stepExecution.getFilterCount(); // Processor returning null counts as filter
+                totalAccounts += (int) stepExecution.getReadCount();
+            }
+
+            log.info("Billing job completed with status: {}. Processed {} accounts.", 
+                    execution.getStatus(), totalAccounts);
 
             return BillingRunResponse.builder()
                     .billingDate(billingDate)
                     .cycleMonth(cycleMonth)
-                    .status("ACCEPTED") // Batch is processing in background
+                    .totalAccounts(totalAccounts)
+                    .successCount(successCount)
+                    .failureCount(failureCount)
+                    .skippedCount(skippedCount)
+                    .status(execution.getStatus().toString())
                     .build();
 
         } catch (Exception e) {

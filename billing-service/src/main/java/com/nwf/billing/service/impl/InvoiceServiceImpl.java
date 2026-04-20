@@ -20,6 +20,7 @@ import com.nwf.billing.entity.InvoiceLineItem;
 import com.nwf.billing.entity.PaymentSnapshot;
 import com.nwf.billing.enums.ChargeType;
 import com.nwf.billing.enums.InvoiceStatus;
+import com.nwf.billing.messaging.NotificationProducer;
 import com.nwf.billing.repository.InvoiceLineItemRepository;
 import com.nwf.billing.repository.InvoiceRepository;
 import com.nwf.billing.repository.PaymentSnapshotRepository;
@@ -53,6 +54,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final TaxDetailsService taxDetailsService;
     private final TaxDetailRepository taxDetailRepository;
     private final PaymentSnapshotRepository paymentSnapshotRepository;
+    private final NotificationProducer notificationProducer;
 
     private static final DateTimeFormatter INV_NUM_FORMATTER = DateTimeFormatter.ofPattern("yyyyMM");
 
@@ -89,6 +91,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         saveTaxDetails(invoice, taxAmount);
 
         log.info("Successfully generated invoice {} for amount {}", invoice.getInvoiceNumber(), totalAmount);
+
+        // 5. Notify External Services (e.g., Notification Service) via Kafka
+        notificationProducer.sendInvoiceGeneratedEvent(invoice);
     }
 
     // --- Read Operations ---
@@ -156,9 +161,10 @@ public class InvoiceServiceImpl implements InvoiceService {
     private PreviousBalanceResult evaluatePreviousBalance(UUID accountId, LocalDate runDate) {
         return invoiceRepository.findFirstByBillingAccountIdOrderByInvoiceDateDesc(accountId)
                 .map(prevInvoice -> {
-                    BigDecimal paid = paymentSnapshotRepository.findByInvoiceId(prevInvoice.getId())
+                    BigDecimal paid = paymentSnapshotRepository.findByInvoiceId(prevInvoice.getId()).stream()
                             .map(PaymentSnapshot::getPaidAmount)
-                            .orElse(BigDecimal.ZERO);
+                            .filter(Objects::nonNull)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     
                     BigDecimal outstanding = prevInvoice.getTotalAmount().subtract(paid);
                     BigDecimal lateFee = BigDecimal.ZERO;

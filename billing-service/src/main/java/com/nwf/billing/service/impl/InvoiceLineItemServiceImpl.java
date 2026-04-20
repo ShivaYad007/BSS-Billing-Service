@@ -1,5 +1,6 @@
 package com.nwf.billing.service.impl;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -20,16 +21,16 @@ public class InvoiceLineItemServiceImpl implements InvoiceLineItemService{
 	private final InvoiceLineItemRepository invoiceLineItemRepository;
 	  
 	@Override
-	public InvoiceLineItemResponse getLineItemByInvoiceId(UUID invoiceId) {
-		InvoiceLineItem invoiceLineItem = invoiceLineItemRepository.findByInvoiceId(invoiceId);
-		return InvoiceLineItemResponse.builder()
-		.lineItemId(invoiceLineItem.getId())
-		.invoiceId(invoiceId)
-		.description(invoiceLineItem.getDescription())
-		.amount(invoiceLineItem.getAmount())
-		.chargeType(invoiceLineItem.getChargeType().toString())
-		.build();
-		
+	public List<InvoiceLineItemResponse> getLineItemByInvoiceId(UUID invoiceId) {
+		return invoiceLineItemRepository.findByInvoiceId(invoiceId).stream()
+				.map(invoiceLineItem -> InvoiceLineItemResponse.builder()
+						.lineItemId(invoiceLineItem.getId())
+						.invoiceId(invoiceId)
+						.description(invoiceLineItem.getDescription())
+						.amount(invoiceLineItem.getAmount())
+						.chargeType(invoiceLineItem.getChargeType().toString())
+						.build())
+				.toList();
 	}
 
 

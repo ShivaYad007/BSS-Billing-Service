@@ -34,6 +34,6 @@ public class InvoiceResponse {
 
     private String status; // GENERATED, PAID, OVERDUE
 
-    private InvoiceLineItemResponse lineItems;
-    private TaxResponse taxes;
+    private java.util.List<InvoiceLineItemResponse> lineItems;
+    private java.util.List<TaxResponse> taxes;
 }

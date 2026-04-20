@@ -65,6 +65,12 @@ public class BillingJobConfig {
                 .reader(reader)
                 .processor(billingProcessor(null, null)) // Scope placeholders
                 .writer(billingWriter())
+                .listener(new org.springframework.batch.core.ItemReadListener<BillingAccount>() {
+                    @Override
+                    public void afterRead(BillingAccount item) {
+                        log.debug("Read account: {}", item.getAccountId());
+                    }
+                })
                 .build();
     }
 
@@ -105,10 +111,14 @@ public class BillingJobConfig {
 
         return account -> {
             LocalDate billingDate = LocalDate.parse(billingDateStr);
+            log.info("Processing account: {} for billing date: {}", account.getAccountId(), billingDate);
             
             // Resolve or Create Billing Cycle
             BillingCycle cycle = billingCycleRepository.findByCycleMonth(cycleMonth)
-                    .orElseGet(() -> createBillingCycle(cycleMonth, billingDate));
+                    .orElseGet(() -> {
+                        log.info("Creating new billing cycle for: {}", cycleMonth);
+                        return createBillingCycle(cycleMonth, billingDate);
+                    });
 
             // Check if invoice already exists to ensure idempotency
             boolean exists = invoiceRepository.existsByBillingAccountIdAndBillingCycleId(account.getId(), cycle.getId());
@@ -118,6 +128,7 @@ public class BillingJobConfig {
                 return null; // Skipping this item
             }
 
+            log.info("Generating invoice for account: {}", account.getAccountId());
             invoiceService.generateInvoice(account, cycle, billingDate);
             return account;
         };

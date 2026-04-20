@@ -1,5 +1,6 @@
 package com.nwf.billing.service.impl;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -30,22 +31,17 @@ public class TaxDetailsServiceImpl implements TaxDetailsService {
      * @return A {@link TaxResponse} containing the tax breakdown.
      */
     @Override
-    public TaxResponse getTaxdetailsByInvoiceId(UUID invoiceId) {
+    public List<TaxResponse> getTaxdetailsByInvoiceId(UUID invoiceId) {
         log.debug("Fetching tax details for invoice ID: {}", invoiceId);
         
-        TaxDetail taxDetail = taxDetailRepository.findByInvoiceId(invoiceId);
-        
-        if (taxDetail == null) {
-            log.warn("No tax details found for invoice ID: {}", invoiceId);
-            return null;
-        }
-
-        return TaxResponse.builder()
-                .taxId(taxDetail.getId())
-                .invoiceId(invoiceId)
-                .taxName(taxDetail.getTaxType())
-                .taxRate(taxDetail.getTaxRate())
-                .taxAmount(taxDetail.getTaxAmount())
-                .build();
+        return taxDetailRepository.findByInvoiceId(invoiceId).stream()
+                .map(taxDetail -> TaxResponse.builder()
+                        .taxId(taxDetail.getId())
+                        .invoiceId(invoiceId)
+                        .taxName(taxDetail.getTaxType())
+                        .taxRate(taxDetail.getTaxRate())
+                        .taxAmount(taxDetail.getTaxAmount())
+                        .build())
+                .toList();
     }
 }
